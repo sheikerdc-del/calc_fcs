@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Калькулятор крепежа для фиброцемента — панели, крепеж, подсистема и масса</title>
+	<style>
+		:root {
+			--bg: #0f172a;
+			--card: #111827;
+			--muted: #94a3b8;
+			--text: #e5e7eb;
+			--accent: #22c55e;
+			--accent-2: #3b82f6;
+			--danger: #ef4444;
+			--border: #1f2937;
+		}
+
+		* {
+			box-sizing: border-box
+		}
+
+		html,
+		body {
+			height: 100%
+		}
+
+		body {
+			margin: 0;
+			font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Arial, Helvetica, sans-serif;
+			color: var(--text);
+			background: linear-gradient(180deg, #0b1022, #0f172a 40%, #0b1022)
+		}
+
+		.container {
+			max-width: 1100px;
+			margin: 0 auto;
+			padding: 24px
+		}
+
+		.title {
+			font-size: clamp(20px, 3vw, 32px);
+			font-weight: 700;
+			margin: 8px 0 18px
+		}
+
+		.card {
+			background: rgba(17, 24, 39, .8);
+			border: 1px solid var(--border);
+			border-radius: 16px;
+			backdrop-filter: blur(8px);
+			box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+			overflow: hidden
+		}
+
+		.grid {
+			display: grid;
+			gap: 16px;
+			padding: 18px;
+			grid-template-columns: repeat(12, 1fr)
+		}
+
+		.col-12 {
+			grid-column: span 12
+		}
+
+		.col-8 {
+			grid-column: span 8
+		}
+
+		.col-6 {
+			grid-column: span 6
+		}
+
+		.col-4 {
+			grid-column: span 4
+		}
+
+		@media (max-width:980px) {
+
+			.col-8,
+			.col-6,
+			.col-4 {
+				grid-column: span 12
+			}
+		}
+
+		.field {
+			display: flex;
+			flex-direction: column;
+			gap: 8px;
+			background: rgba(11, 18, 32, .6);
+			border: 1px solid var(--border);
+			padding: 14px;
+			border-radius: 12px
+		}
+
+		.field label {
+			font-size: 13px;
+			color: var(--muted);
+			display: flex;
+			align-items: center;
+			gap: 8px
+		}
+
+		.field input[type="number"],
+		.field select {
+			width: 100%;
+			padding: 12px;
+			border: 1px solid var(--border);
+			border-radius: 10px;
+			background: #0a1222;
+			color: #fff;
+			outline: none
+		}
+
+		.muted {
+			color: var(--muted);
+			font-size: 12px
+		}
+
+		.row {
+			display: flex;
+			gap: 10px;
+			flex-wrap: wrap;
+			align-items: center
+		}
+
+		.actions {
+			display: flex;
+			gap: 12px;
+			flex-wrap: wrap;
+			align-items: center;
+			justify-content: flex-end;
+			padding: 0 18px 18px
+		}
+
+		.btn {
+			appearance: none;
+			border: none;
+			border-radius: 12px;
+			cursor: pointer;
+			padding: 12px 16px;
+			font-weight: 600;
+			letter-spacing: .2px;
+			color: #0b1220;
+			background: var(--accent)
+		}
+
+		.btn.secondary {
+			background: var(--accent-2);
+			color: #fff
+		}
+
+		.result {
+			background: rgba(3, 7, 18, .7);
+			border-top: 1px solid var(--border);
+			padding: 16px 18px
+		}
+
+		.result h3 {
+			margin: 4px 0 10px;
+			font-size: 18px
+		}
+
+		.result .kpi {
+			display: grid;
+			gap: 12px;
+			grid-template-columns: repeat(12, 1fr)
+		}
+
+		.kpi .item {
+			grid-column: span 3;
+			min-width: 180px;
+			background: rgba(11, 18, 32, .7);
+			border: 1px solid var(--border);
+			border-radius: 12px;
+			padding: 12px
+		}
+
+		.item .label {
+			font-size: 12px;
+			color: var(--muted)
+		}
+
+		.item .value {
+			font-size: 20px;
+			font-weight: 700;
+			margin-top: 4px
+		}
+
+		@media (max-width:980px) {
+			.kpi .item {
+				grid-column: span 12
+			}
+		}
+
+		.error {
+			color: #ef4444;
+			font-size: 12px;
+			margin-top: 6px
+		}
+
+		.ok {
+			color: #86efac;
+			font-size: 12px;
+			margin-top: 6px
+		}
+
+		.footer-note {
+			color: #9ca3af;
+			font-size: 12px;
+			margin-top: 10px
+		}
+	</style>
+</head>
+
+<body>
+	<div class="container">
+		<div class="title">Калькулятор крепежа для фиброцементного сайдинга</div>
+
+		<div class="card" id="app">
+			<div class="grid">
+				<div class="field col-6">
+					<label for="mountType">Тип монтажа</label>
+					<select id="mountType">
+            <option value="overlap_horizontal" selected>Горизонтальный внахлёст (ёлочкой)</option>
+            <option value="butt_horizontal">Горизонтальный встык (видимый крепеж)</option>
+            <option value="butt_vertical">Вертикальный встык (видимый крепеж)</option>
+          </select>
+					<div class="muted" id="mountHint">“Ёлочка” — нахлёст 30 мм (скрытый крепеж). “Встык” — 2 самореза на
+						лагу.</div>
+				</div>
+
+				<div class="field col-6">
+					<label for="substrate">Основание (подконструкция)</label>
+					<select id="substrate">
+            <option value="wood" selected>Деревянная обрешетка</option>
+            <option value="metal">Металлическая обрешетка</option>
+          </select>
+					<div class="muted">Саморезы Ø4.0–4.2 мм; длина 35–38 мм (дерево) или 30–32 мм (металл).</div>
+				</div>
+
+				<div class="field col-4">
+					<label for="studStep">Шаг обрешетки, мм</label>
+					<input type="number" id="studStep" min="200" max="1200" step="10" value="600" />
+					<div class="muted" id="stepHint">Рекоменд. шаг 400–600 мм (гориз.), 400 мм (вертик.).</div>
+				</div>
+				<div class="field col-4">
+					<label for="waste">Базовый запас, %</label>
+					<input type="number" id="waste" min="0" max="20" step="0.5" value="5" />
+        </div>
+					<div class="field col-4">
+						<label>Проемы</label>
+						<div class="row">
+							<input type="checkbox" id="openingsReserveToggle" />
+							<span class="muted">Учитывать резерв</span>
+							<input type="number" id="openingsShare" min="0" max="60" step="0.5" value="8" style="max-width:120px" />
+							<span class="muted">Доля проемов, %</span>
+						</div>
+						<div class="muted">extra% = округл(доля% × 0.4, шаг 0.5), максимум 6%. Итоговый запас ≤ 25%.
+						</div>
+					</div>
+
+					<div class="field col-6">
+						<label for="wallW">Ширина стены, м</label>
+						<input type="number" id="wallW" min="0.5" max="200" step="0.01" value="6" />
+        </div>
+						<div class="field col-6">
+							<label for="wallH">Высота стены, м</label>
+							<input type="number" id="wallH" min="0.5" max="200" step="0.01" value="3" />
+        </div>
+
+							<div class="field col-4">
+								<label for="panelLen">Длина панели, мм</label>
+								<input type="number" id="panelLen" min="300" max="4000" step="10" value="3600" />
+								<div class="muted">Decover: 3600 ±10 мм</div>
+							</div>
+							<div class="field col-4">
+								<label for="panelHeight">Короткая сторона, мм</label>
+								<input type="number" id="panelHeight" min="100" max="600" step="1" value="190" />
+								<div class="muted">Decover: 190 ±2 мм</div>
+							</div>
+							<div class="field col-4">
+								<label for="overlap">Нахлест, мм</label>
+								<input type="number" id="overlap" min="0" max="80" step="1" value="30" disabled />
+								<div class="muted" id="overlapHint">“Ёлочка”: 30 мм. “Встык”: 0 мм.</div>
+							</div>
+
+							<div class="field col-6">
+								<label for="panelWeight">Средний вес панели, кг</label>
+								<input type="number" id="panelWeight" min="8" max="20" step="0.05" value="11.75" />
+								<div class="muted">Паспорт: 11.5–12.0 кг. Используйте фактическое среднее.</div>
+							</div>
+
+							<div class="field col-12">
+								<label>
+            <input type="checkbox" id="massSubsystemToggle" />
+            Учитывать массу крепежа и подсистемы (рейки, кронштейны)
+          </label>
+								<div class="muted">Включите, чтобы добавить массу панельных саморезов, реек и
+									кронштейнов в итоговую массу фасада.</div>
+							</div>
+
+							<div class="field col-4">
+								<label for="screwMass">Масса одного самореза, г/шт</label>
+								<input type="number" id="screwMass" min="1" max="20" step="0.1" value="4.5" />
+								<div class="muted">Типично: 4.2×35 мм ≈ 4.0–5.0 г.</div>
+							</div>
+
+							<div class="field col-4">
+								<label for="railMassPerM">Масса рейки, кг/м</label>
+								<input type="number" id="railMassPerM" min="0" max="10" step="0.01" value="0.45" />
+								<div class="muted">Укажите для своего профиля (дерево/металл). 0 — не учитывать.</div>
+							</div>
+
+							<div class="field col-4">
+								<label for="bracketPitch">Шаг кронштейнов по высоте, мм</label>
+								<input type="number" id="bracketPitch" min="0" max="2000" step="10" value="600" />
+								<div class="muted">0 — без кронштейнов (обычно для деревянной обрешетки).</div>
+							</div>
+
+							<div class="field col-4">
+								<label for="bracketMass">Масса одного кронштейна, кг</label>
+								<input type="number" id="bracketMass" min="0" max="5" step="0.01" value="0.25" />
+								<div class="muted">Типично 0.15–0.35 кг. 0 — не учитывать.</div>
+							</div>
+						</div>
+
+						<div class="actions">
+							<button class="btn" id="calcBtn" type="button">Рассчитать</button>
+							<button class="btn secondary" id="exportSvgBtn" type="button">Экспорт SVG</button>
+						</div>
+
+						<div class="result" id="result">
+							<h3>Итоги расчета</h3>
+							<div id="messages"></div>
+							<div class="kpi" id="kpi">
+								<div class="item">
+									<div class="label">Рядов × колонок</div>
+									<div class="value" id="gridOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Панелей (шт)</div>
+									<div class="value" id="panelsOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Лаг на панель (шт)</div>
+									<div class="value" id="supportsOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Итого крепежа (шт)</div>
+									<div class="value" id="fastenersOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Масса панелей без запаса (кг)</div>
+									<div class="value" id="massNetOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Масса панелей с запасом (кг)</div>
+									<div class="value" id="massWithWasteOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Масса крепежа (кг)</div>
+									<div class="value" id="massScrewsOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Масса реек (кг)</div>
+									<div class="value" id="massRailsOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Масса кронштейнов (кг)</div>
+									<div class="value" id="massBracketsOut">—</div>
+								</div>
+								<div class="item">
+									<div class="label">Итоговая масса фасада (кг)</div>
+									<div class="value" id="massTotalFacadeOut">—</div>
+								</div>
+							</div>
+							<div class="footer-note">
+								Саморезы: Ø4.0–4.2 мм; длина 35–38 мм (дерево) или 30–32 мм (металл). Предварительное
+								сверление — рекомендуется.
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<script>
+					(function(){
+      'use strict';
+      const $ = id => document.getElementById(id);
+
+      // Конфигурация режимов: встык — 2 самореза/лагу; ёлочка — 1
+      const config = {
+        modes: {
+          overlap_horizontal: { label:'Горизонтальный внахлёст (ёлочкой)', panelsOrientation:'horizontal', lathing:'vertical', fastenersPerSupport:1, overlapForced:30, stepHint:'Рекоменд. шаг 400–600 мм.', pointsColor:'#22c55e' },
+          butt_horizontal:   { label:'Горизонтальный встык', panelsOrientation:'horizontal', lathing:'vertical', fastenersPerSupport:2, overlapForced:0, stepHint:'Рекоменд. шаг 400–600 мм.', pointsColor:'#16a34a' },
+          butt_vertical:     { label:'Вертикальный встык', panelsOrientation:'vertical',   lathing:'horizontal', fastenersPerSupport:2, overlapForced:0, stepHint:'Реком. шаг 400 мм (или по проекту).', pointsColor:'#10b981' }
+        },
+        limits: {
+          wallMinM:0.5, wallMaxM:200,
+          stepMin:200, stepMax:1200,
+          pLenMin:300, pLenMax:4000,
+          pShortMin:100, pShortMax:600,
+          wasteMin:0, wasteMax:20,
+          overlapMin:0, overlapMax:80,
+          panelWeightMin:5, panelWeightMax:25,
+          screwMassMin:1, screwMassMax:20, // г
+          railMassMin:0, railMassMax:10,   // кг/м
+          bracketPitchMin:0, bracketPitchMax:2000, // мм
+          bracketMassMin:0, bracketMassMax:5 // кг
+        },
+        reserve: { factor:0.4, roundStep:0.5, extraMax:6, totalMax:25 },
+        // Параметры развода точек крепежа на SVG
+        screwSpread: { edgeClear: 20, maxSpread: 40, axisJitter: 1.5 }
+      };
+
+      const els = {
+        mountType: $('mountType'),
+        substrate: $('substrate'),
+        studStep: $('studStep'),
+        wallW: $('wallW'), wallH: $('wallH'),
+        panelLen: $('panelLen'), panelHeight: $('panelHeight'), overlap: $('overlap'),
+        panelWeight: $('panelWeight'),
+        waste: $('waste'), openingsReserveToggle: $('openingsReserveToggle'), openingsShare: $('openingsShare'),
+        massSubsystemToggle: $('massSubsystemToggle'),
+        screwMass: $('screwMass'), railMassPerM: $('railMassPerM'), bracketPitch: $('bracketPitch'), bracketMass: $('bracketMass'),
+        stepHint: $('stepHint'),
+        calcBtn: $('calcBtn'), exportSvgBtn: $('exportSvgBtn'),
+        messages: $('messages'),
+        gridOut: $('gridOut'), panelsOut: $('panelsOut'), supportsOut: $('supportsOut'), fastenersOut: $('fastenersOut'),
+        massNetOut: $('massNetOut'), massWithWasteOut: $('massWithWasteOut'),
+        massScrewsOut: $('massScrewsOut'), massRailsOut: $('massRailsOut'), massBracketsOut: $('massBracketsOut'), massTotalFacadeOut: $('massTotalFacadeOut')
+      };
+
+      const clamp = (n,min,max)=>Math.min(Math.max(n,min),max);
+      const ceilDiv = (a,b)=>Math.ceil(a/b);
+      const toMM = m=>m*1000;
+      const roundTo = (v,step=0.5)=>Math.round(v/step)*step;
+      const fmt = (v, d=1)=>Number(v).toFixed(d);
+
+      function applyMountTypeUI(){
+        const mode = config.modes[els.mountType.value];
+        els.overlap.value = mode.overlapForced;
+        els.overlap.disabled = true;
+        els.stepHint.textContent = mode.stepHint || '';
+        if(els.mountType.value === 'overlap_horizontal'){
+          document.getElementById('mountHint').textContent = '“Ёлочка” — нахлёст фиксирован 30 мм, крепеж скрыт верхней панелью.';
+          document.getElementById('overlapHint').textContent = 'Нахлёст фиксирован 30 мм.';
+        } else {
+          document.getElementById('mountHint').textContent = 'Монтаж встык (видимый крепеж). На каждую лагу — 2 самореза.';
+          document.getElementById('overlapHint').textContent = 'Для монтажа встык нахлёст не используется.';
+        }
+      }
+
+      function applySubsystemUI(){
+        const on = els.massSubsystemToggle.checked;
+        els.screwMass.disabled = !on;
+        els.railMassPerM.disabled = !on;
+        els.bracketPitch.disabled = !on || els.substrate.value==='wood';
+        els.bracketMass.disabled  = !on || els.substrate.value==='wood';
+      }
+
+      function setMessage(html,type='ok'){ els.messages.innerHTML = `<div class="${type}">${html}</div>`; }
+      function clearOutputs(){
+        els.gridOut.textContent='—'; els.panelsOut.textContent='—'; els.supportsOut.textContent='—'; els.fastenersOut.textContent='—';
+        els.massNetOut.textContent='—'; els.massWithWasteOut.textContent='—';
+        els.massScrewsOut.textContent='—'; els.massRailsOut.textContent='—'; els.massBracketsOut.textContent='—'; els.massTotalFacadeOut.textContent='—';
+        els.messages.innerHTML='';
+      }
+
+      function validate(){
+        const L = config.limits;
+        const v = {
+          wallW: Number(els.wallW.value), wallH: Number(els.wallH.value),
+          Wmm: toMM(Number(els.wallW.value)), Hmm: toMM(Number(els.wallH.value)),
+          step: Number(els.studStep.value),
+          pLen: Number(els.panelLen.value), pH: Number(els.panelHeight.value), overlap: Number(els.overlap.value),
+          panelWeight: Number(els.panelWeight.value),
+          waste: Number(els.waste.value),
+          reserveEnabled: els.openingsReserveToggle.checked,
+          openingsShare: Number(els.openingsShare.value),
+          mode: config.modes[els.mountType.value],
+          substrate: els.substrate.value,
+          massSubsystemOn: els.massSubsystemToggle.checked,
+          screwMass_g: Number(els.screwMass.value),
+          railMassPerM: Number(els.railMassPerM.value),
+          bracketPitch: Number(els.bracketPitch.value),
+          bracketMass: Number(els.bracketMass.value)
+        };
+
+        const errs = [];
+        if(!(v.wallW>=L.wallMinM && v.wallW<=L.wallMaxM)) errs.push('Ширина стены должна быть 0.5–200 м.');
+        if(!(v.wallH>=L.wallMinM && v.wallH<=L.wallMaxM)) errs.push('Высота стены должна быть 0.5–200 м.');
+        if(!(v.step>=L.stepMin && v.step<=L.stepMax)) errs.push('Шаг обрешетки должен быть 200–1200 мм.');
+        if(!(v.pLen>=L.pLenMin && v.pLen<=L.pLenMax)) errs.push('Длина панели должна быть 300–4000 мм.');
+        if(!(v.pH>=L.pShortMin && v.pH<=L.pShortMax)) errs.push('Короткая сторона панели должна быть 100–600 мм.');
+        if(!(v.overlap>=L.overlapMin && v.overlap<=L.overlapMax)) errs.push('Нахлест должен быть 0–80 мм.');
+        if(v.overlap>=v.pH) errs.push('Нахлест не может быть ≥ короткой стороне панели.');
+        if(!(v.panelWeight>=L.panelWeightMin && v.panelWeight<=L.panelWeightMax)) errs.push('Средний вес панели вне диапазона (5–25 кг).');
+        if(!(v.waste>=L.wasteMin && v.waste<=L.wasteMax)) errs.push('Базовый запас должен быть 0–20%.');
+        if(v.reserveEnabled && !(v.openingsShare>=0 && v.openingsShare<=60)) errs.push('Доля проемов должна быть 0–60%.');
+
+        if(v.massSubsystemOn){
+          if(!(v.screwMass_g>=L.screwMassMin && v.screwMass_g<=L.screwMassMax)) errs.push('Масса самореза вне диапазона (1–20 г).');
+          if(!(v.railMassPerM>=L.railMassMin && v.railMassPerM<=L.railMassMax)) errs.push('Масса рейки, кг/м — 0–10.');
+          if(v.substrate==='metal'){
+            if(!(v.bracketPitch>=L.bracketPitchMin && v.bracketPitch<=L.bracketPitchMax)) errs.push('Шаг кронштейнов должен быть 0–2000 мм.');
+            if(!(v.bracketMass>=L.bracketMassMin && v.bracketMass<=L.bracketMassMax)) errs.push('Масса кронштейна, кг — 0–5.');
+          }
+        }
+
+        if(errs.length){ setMessage(errs.map(e=>'• '+e).join('<br>'),'error'); return { ok:false }; }
+        return { ok:true, ...v };
+      }
+
+      function calcExtraWaste(share){
+        return clamp(roundTo(share * config.reserve.factor, config.reserve.roundStep), 0, config.reserve.extraMax);
+      }
+
+      function compute(v){
+        const panelsHorizontal = v.mode.panelsOrientation === 'horizontal';
+        const visibleShort = Math.max(1, v.pH - v.overlap);
+
+        // Панельная сетка
+        let cellW, cellH, rows, cols;
+        if(panelsHorizontal){
+          cellW = v.pLen; cellH = visibleShort;
+          cols = ceilDiv(v.Wmm, cellW);
+          rows = ceilDiv(v.Hmm, cellH);
+        } else {
+          cellW = visibleShort; cellH = v.pLen;
+          cols = ceilDiv(v.Wmm, cellW);
+          rows = ceilDiv(v.Hmm, cellH);
+        }
+        const totalPanels = rows * cols;
+
+        // Лаги и крепеж
+        const supportsPerPanel = Math.floor(v.pLen / v.step) + 1;
+        const fastenersBase = totalPanels * supportsPerPanel * v.mode.fastenersPerSupport;
+
+        // Запас
+        const extraWaste = v.reserveEnabled ? calcExtraWaste(v.openingsShare) : 0;
+        const effectiveWaste = clamp(v.waste + extraWaste, 0, config.reserve.totalMax);
+
+        const panelsWithWaste = Math.ceil(totalPanels * (1 + effectiveWaste/100));
+        const fastenersTotal = Math.ceil(fastenersBase * (1 + effectiveWaste/100));
+
+        // Масса панелей
+        const massNet = totalPanels * v.panelWeight;
+        const massWithWaste = panelsWithWaste * v.panelWeight;
+
+        // Подсистема и крепеж (масса)
+        let massScrews = 0, massRails = 0, massBrackets = 0, railsCount = 0, railsLengthM = 0, bracketsCount = 0;
+
+        if(v.massSubsystemOn){
+          // Масса саморезов — по уже увеличенному fastenersTotal
+          massScrews = fastenersTotal * v.screwMass_g / 1000;
+
+          // Рейки: ориентация из режима
+          const lathingVertical = v.mode.lathing === 'vertical';
+          const spanPerRailMM = lathingVertical ? v.Hmm : v.Wmm; // длина рейки
+          const crossSpanMM = lathingVertical ? v.Wmm : v.Hmm;   // поперек — считаем количество
+          railsCount = ceilDiv(crossSpanMM, v.step) + 1;
+          railsLengthM = (railsCount * spanPerRailMM) / 1000; // мм → м
+          massRails = railsLengthM * v.railMassPerM;
+
+          // Кронштейны — только если есть шаг и масса (и металлоподсистема)
+          if(v.substrate==='metal' && v.bracketPitch>0 && v.bracketMass>0){
+            const bracketsPerRail = ceilDiv(spanPerRailMM, v.bracketPitch);
+            bracketsCount = railsCount * bracketsPerRail;
+            massBrackets = bracketsCount * v.bracketMass;
+          }
+        }
+
+        const massTotalFacade = massWithWaste + massScrews + massRails + massBrackets;
+
+        return {
+          panelsHorizontal, rows, cols, cellW, cellH, totalPanels,
+          supportsPerPanel, fastenersBase, fastenersTotal,
+          panelsWithWaste, massNet, massWithWaste,
+          extraWaste, effectiveWaste,
+          massScrews, massRails, massBrackets, massTotalFacade,
+          railsCount, railsLengthM, bracketsCount
+        };
+      }
+
+      // Смещения для "развода" саморезов по перпендикулярной оси панели
+      function screwOffsets(count, span, edgeClear = 20, maxSpread = 40) {
+        const usable = Math.max(0, span - 2 * edgeClear);
+        if (count <= 1 || usable <= 0) return [0];
+
+        if (count === 2) {
+          const half = Math.min(maxSpread / 2, usable / 2);
+          return [-half, +half];
+        }
+        // Произвольный N — равномерно в доступном поле
+        const maxStep = maxSpread / (count - 1);
+        const useStep = Math.min(maxStep, usable / (count - 1));
+        const start = -useStep * (count - 1) / 2;
+        return Array.from({ length: count }, (_, i) => start + i * useStep);
+      }
+
+      // SVG экспорт
+      function exportSVG(state){
+        if(!state){ setMessage('Сначала выполните расчет, затем экспортируйте SVG.','error'); return; }
+        const v = state.v, s = state.res;
+        const W = v.Wmm, H = v.Hmm;
+        const margin = 40, maxCanvas = 1200;
+        const scale = Math.min(maxCanvas / W, 700 / H);
+        const canvasW = Math.max(1, Math.round(W*scale));
+        const canvasH = Math.max(1, Math.round(H*scale));
+        const headerH = 92;
+        const width = canvasW + margin*2;
+        const height = headerH + canvasH + margin;
+
+        const pxX = x => (x*scale + margin).toFixed(2);
+        const pxY = y => (headerH + (H - y)*scale).toFixed(2);
+        const rectEl = (x,y,w,h, attrs='') => `<rect x="${pxX(x)}" y="${pxY(y+h)}" width="${(w*scale).toFixed(2)}" height="${(h*scale).toFixed(2)}" ${attrs} />`;
+        const lineEl = (x1,y1,x2,y2, attrs='') => `<line x1="${pxX(x1)}" y1="${pxY(y1)}" x2="${pxX(x2)}" y2="${pxY(y2)}" ${attrs} />`;
+        const circleEl = (x,y,r, attrs='') => `<circle cx="${pxX(x)}" cy="${pxY(y)}" r="${r}" ${attrs} />`;
+
+        const studs = [];
+        if(v.mode.lathing === 'vertical'){ for(let x=0; x<=W; x+=v.step){ studs.push(lineEl(x,0,x,H,'class="stud"')); } }
+        else { for(let y=0; y<=H; y+=v.step){ studs.push(lineEl(0,y,W,y,'class="stud"')); } }
+
+        // Параметры развода точек
+        const EDGE_CLEAR = config.screwSpread.edgeClear;
+        const MAX_SPREAD = config.screwSpread.maxSpread;
+        const AXIS_JITTER = config.screwSpread.axisJitter;
+
+        const points = [];
+        const rPoint = 2, color = v.mode.pointsColor || '#22c55e';
+
+        for(let r=0; r<s.rows; r++){
+          for(let c=0; c<s.cols; c++){
+            const x = c*s.cellW, y = r*s.cellH;
+            const w = Math.min(s.cellW, W - x), h = Math.min(s.cellH, H - y);
+            if(w<=0 || h<=0) continue;
+
+            if(v.mode.lathing === 'vertical'){
+              // Рейки вертикальные → разводим по вертикали (в пределах высоты панели h)
+              const kMin = Math.ceil(x / v.step), kMax = Math.floor((x+w) / v.step);
+              for(let k=kMin; k<=kMax; k++){
+                const xi = k*v.step;
+                const yCenter = y + h/2;
+                const dYs = screwOffsets(v.mode.fastenersPerSupport, h, EDGE_CLEAR, MAX_SPREAD);
+                const xJit = (k % 2 === 0 ? AXIS_JITTER : -AXIS_JITTER); // микросдвиг вдоль оси Лаг
+                dYs.forEach(dy => points.push(circleEl(xi + xJit, yCenter + dy, rPoint, `fill="${color}" opacity="0.95"`)));
+              }
+            } else {
+              // Рейки горизонтальные → разводим по горизонтали (в пределах ширины панели w)
+              const kMin = Math.ceil(y / v.step), kMax = Math.floor((y+h) / v.step);
+              for(let k=kMin; k<=kMax; k++){
+                const yi = k*v.step;
+                const xCenter = x + w/2;
+                const dXs = screwOffsets(v.mode.fastenersPerSupport, w, EDGE_CLEAR, MAX_SPREAD);
+                const yJit = (k % 2 === 0 ? AXIS_JITTER : -AXIS_JITTER);
+                dXs.forEach(dx => points.push(circleEl(xCenter + dx, yi + yJit, rPoint, `fill="${color}" opacity="0.95"`)));
+              }
+            }
+          }
+        }
+
+        const wallSizeStr = `${Math.round(W/10)/100}×${Math.round(H/10)/100} м`;
+        const title = `Стена: ${wallSizeStr} • Сетка: ${s.rows}×${s.cols}`;
+        const sub1  = `Обрешетка: ${v.mode.lathing==='vertical'?'вертикальная':'горизонтальная'} • Шаг: ${v.step} мм`;
+        const sub2  = `Монтаж: ${v.mode.label} • Крепеж: ${s.fastenersTotal} шт (запас ${s.effectiveWaste}%) • Масса фасада ≈ ${fmt(s.massTotalFacade,1)} кг`;
+
+        let svg = [];
+        svg.push(`<?xml version="1.0" encoding="UTF-8"?>`);
+        svg.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" style="background:#0b1022">`);
+        svg.push(`<defs><style>
+          .wall{ fill:#0c1428; stroke:#334155; stroke-width:1 }
+          .grid{ stroke:#1f2937; stroke-width:0.8 }
+          .cell{ fill:#0f1a33; stroke:#1f2937; stroke-width:0.6 }
+          .stud{ stroke:#475569; stroke-width:1.2; opacity:0.8 }
+          .hdr{ font: 12px system-ui, -apple-system, Segoe UI, Roboto; fill:#e5e7eb }
+          .meta{ fill:#a1a1aa }
+        </style></defs>`);
+        svg.push(`<rect x="10" y="10" width="${width-20}" height="72" rx="10" ry="10" fill="#0c1428" stroke="#334155" stroke-width="1"/>`);
+        svg.push(`<text x="24" y="30" class="hdr">${title}</text>`);
+        svg.push(`<text x="24" y="48" class="hdr meta">${sub1}</text>`);
+        svg.push(`<text x="24" y="66" class="hdr meta">${sub2}</text>`);
+
+        // Поле стены и панели
+        svg.push(rectEl(0,0,W,H,'class="wall"'));
+        for(let r=0;r<s.rows;r++){
+          for(let c=0;c<s.cols;c++){
+            const x = c*s.cellW, y = r*s.cellH;
+            const w = Math.min(s.cellW, W - x), h = Math.min(s.cellH, H - y);
+            if(w>0 && h>0) svg.push(rectEl(x,y,w,h,'class="cell"'));
+          }
+        }
+        // Сетка панелей
+        for(let c=0;c<=s.cols;c++){ const x = Math.min(c*s.cellW, W); svg.push(lineEl(x,0,x,H,'class="grid"')); }
+        for(let r=0;r<=s.rows;r++){ const y = Math.min(r*s.cellH, H); svg.push(lineEl(0,y,W,y,'class="grid"')); }
+
+        // Обрешетка и точки креплений
+        svg.push(...studs);
+        svg.push(...points);
+        svg.push(`</svg>`);
+
+        const blob = new Blob([svg.join('\n')], {type:'image/svg+xml;charset=utf-8;'});
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'decover_facade.svg';
+        a.click();
+      }
+
+      function renderResults(res, v){
+        els.gridOut.textContent = `${res.rows} × ${res.cols}`;
+        els.panelsOut.textContent = `${res.totalPanels}`;
+        els.supportsOut.textContent = `${res.supportsPerPanel}`;
+        els.fastenersOut.textContent = `${res.fastenersTotal}`;
+        els.massNetOut.textContent = fmt(res.massNet,1);
+        els.massWithWasteOut.textContent = fmt(res.massWithWaste,1);
+        els.massScrewsOut.textContent = fmt(res.massScrews,1);
+        els.massRailsOut.textContent = fmt(res.massRails,1);
+        els.massBracketsOut.textContent = fmt(res.massBrackets,1);
+        els.massTotalFacadeOut.textContent = fmt(res.massTotalFacade,1);
+
+        const screwLen = (v.substrate==='wood')?'35–38 мм':'30–32 мм';
+        const extras = [];
+        if(v.massSubsystemOn){
+          extras.push(`Рейки: ${fmt(res.massRails,1)} кг (${res.railsCount} шт, ${fmt(res.railsLengthM,1)} м суммарно).`);
+          if(v.substrate==='metal') extras.push(`Кронштейны: ${fmt(res.massBrackets,1)} кг (${res.bracketsCount} шт).`);
+          extras.push(`Саморезы (панельные): ${fmt(res.massScrews,1)} кг.`);
+          extras.push(`Итоговая масса фасада ≈ ${fmt(res.massTotalFacade,1)} кг.`);
+        }
+        const msg = [
+          `Тип монтажа: ${v.mode.label}. Обрешетка: ${v.mode.lathing==='vertical'?'вертикальная':'горизонтальная'}.`,
+          `Крепеж на лагу: ${v.mode.fastenersPerSupport} шт. Лаг на панель: ${res.supportsPerPanel}.`,
+          res.extraWaste>0 ? `Резерв на проемы: +${res.extraWaste}%.` : `Итоговый запас: ${res.effectiveWaste}%.`,
+          `Масса панелей (без/с запасом): ${fmt(res.massNet,1)} / ${fmt(res.massWithWaste,1)} кг.`,
+          ...extras,
+          `Рекомендация по саморезам: Ø4.0–4.2 мм, длина ${screwLen}.`
+        ].filter(Boolean).join(' ');
+        setMessage(msg,'ok');
+
+        lastState = { v, res };
+      }
+
+      let lastState = null;
+
+      // Events
+      els.mountType.addEventListener('change', applyMountTypeUI);
+      els.substrate.addEventListener('change', applySubsystemUI);
+      els.massSubsystemToggle.addEventListener('change', applySubsystemUI);
+      els.calcBtn.addEventListener('click', ()=>{
+        clearOutputs();
+        const v = validate();
+        if(!v.ok) return;
+        const res = compute(v);
+        renderResults(res, v);
+      });
+      els.exportSvgBtn.addEventListener('click', ()=> exportSVG(lastState));
+
+      // Init
+      applyMountTypeUI();
+      applySubsystemUI();
+      clearOutputs();
+    })();
+				</script>
+</body>
+
+</html>
